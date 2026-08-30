@@ -6,7 +6,7 @@ profile portable {
 # Profile 2: Only Rokid glasses
 profile rokid {
 	output "eDP-1" disable
-	output "PNP(LBT) Rokid Max Unknown" enable scale 1.5
+	output "*Rokid*" enable scale 1.5
 }
 
 # Profile 3: Only docked monitor

@@ -47,7 +47,7 @@ Three kanshi profiles in `kanshi/dot-config/kanshi/config`:
 - `docked` — external monitor only (`DP-2`, 1920×1080)
 - `rokid` — Rokid AR glasses only
 
-When adding wallpaper entries, all three monitor names must be covered: `eDP-1`, `DP-2`, and `PNP(LBT) Rokid Max Unknown`.
+When adding wallpaper entries, all three monitor names must be covered: `eDP-1`, `DP-2`, and `LBT Rokid Max` (matched in kanshi via `*Rokid*` glob).
 
 ## Style conventions
 
