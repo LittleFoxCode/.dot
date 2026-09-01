@@ -30,6 +30,14 @@ hl.on("hyprland.start", function ()
   hl.exec_cmd("nm-applet")
   hl.exec_cmd("swayosd-server")
   hl.exec_cmd("hyprctl setcursor Bibata-Modern-Ice 24")
+  hl.exec_cmd("discord")
+end)
+
+-- Hyprland doesn't reliably trigger kanshi's hotplug detection for the Rokid
+-- glasses (USB-connected display). Force a switch to the portable profile on
+-- any monitor removal so eDP-1 comes back on.
+hl.on("monitor.removed", function(_monitor_name)
+  hl.exec_cmd("sleep 1 && kanshictl switch portable")
 end)
 
 ---------------------
