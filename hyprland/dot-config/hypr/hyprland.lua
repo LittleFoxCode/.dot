@@ -30,7 +30,7 @@ hl.on("hyprland.start", function ()
   hl.exec_cmd("nm-applet")
   hl.exec_cmd("swayosd-server")
   hl.exec_cmd("hyprctl setcursor Bibata-Modern-Ice 24")
-  hl.exec_cmd("discord")
+  hl.exec_cmd("discord --start-minimized")
 end)
 
 -- Hyprland doesn't reliably trigger kanshi's hotplug detection for the Rokid
