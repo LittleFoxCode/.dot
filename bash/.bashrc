@@ -11,7 +11,9 @@ case $- in
 esac
 
 
-TERM=xterm-color
+# NOTE: do not set TERM here. The terminal (kitty/alacritty) or tmux
+# already exports a capable TERM value; clobbering it (e.g. to
+# xterm-color) breaks color/truecolor handling in tmux and pi.
 
 # don't put duplicate lines or lines starting with space in the history.
 # See bash(1) for more options
@@ -42,7 +44,7 @@ fi
 
 # set a fancy prompt (non-color, unless we know we "want" color)
 case "$TERM" in
-    xterm-color|*-256color) color_prompt=yes;;
+    xterm*|kitty|alacritty|*-256color) color_prompt=yes;;
 esac
 
 # uncomment for a colored prompt, if the terminal has the capability; turned
@@ -70,7 +72,7 @@ unset color_prompt force_color_prompt
 
 # If this is an xterm set the title to user@host:dir
 case "$TERM" in
-xterm*|rxvt*)
+xterm*|rxvt*|kitty|alacritty*)
     PS1="\[\e]0;${debian_chroot:+($debian_chroot)}\u@\h: \w\a\]$PS1"
     ;;
 *)
