@@ -25,6 +25,18 @@ Packages that use `dot-config/` map into `~/.config/`. The `alacritty` and `nano
 3. Run `stow --stow --dotfiles <name>` from the repo root
 4. Commit both the new files and any related changes together
 
+## Pi agent config
+
+The `pi` package stows the pi coding agent's config into `~/.pi/agent/`:
+`AGENTS.md`, `settings.json`, `models.json`, and `skills/`.
+
+Deliberately NOT tracked (stay as plain files in `~/.pi/agent/`):
+`auth.json*` (secrets), `models-store.json` (cache), `sessions/`,
+`npm/`, `git/`, `bin/`, `trust.json` (machine-local state).
+
+Note: pi writes `settings.json` (e.g. `lastChangelogVersion`, theme
+changes), so expect occasional diffs there after using pi.
+
 ## System packages
 
 System packages are managed in `/etc/nixos/configuration.nix` (requires `sudo nixos-rebuild switch`). Stow only manages config files — installing new tools requires a NixOS rebuild.

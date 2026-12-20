@@ -1,0 +1,55 @@
+{
+  "providers": {
+    "chattex": {
+      "baseUrl": "https://chattex.lysator.liu.se/v1",
+      "api": "openai-completions",
+      "apiKey": "!tr -d '[:space:]' < ~/chattex.key",
+      "compat": {
+        "supportsDeveloperRole": false,
+        "supportsReasoningEffort": false
+      },
+      "models": [
+        {
+          "id": "inkling-2:mini",
+          "name": "Inkling 2 Mini (Chattex)",
+          "reasoning": true,
+          "input": [
+            "text"
+          ],
+          "contextWindow": 32768,
+          "maxTokens": 8192
+        },
+        {
+          "id": "qwen3.6:35b-a3b",
+          "name": "Qwen 3.6 35B-A3B (Chattex)",
+          "reasoning": true,
+          "input": [
+            "text"
+          ],
+          "contextWindow": 32768,
+          "maxTokens": 8192
+        },
+        {
+          "id": "qwen3.8:27b",
+          "name": "Qwen 3.8 27B (Chattex)",
+          "reasoning": true,
+          "input": [
+            "text"
+          ],
+          "contextWindow": 32768,
+          "maxTokens": 8192
+        },
+        {
+          "id": "qwen4:35b-a3b",
+          "name": "Qwen 4 35B-A3B (Chattex)",
+          "reasoning": true,
+          "input": [
+            "text"
+          ],
+          "contextWindow": 32768,
+          "maxTokens": 8192
+        }
+      ]
+    }
+  }
+}

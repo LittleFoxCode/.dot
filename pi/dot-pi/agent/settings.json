@@ -1,0 +1,12 @@
+{
+  "lastChangelogVersion": "1.10.0",
+  "defaultProvider": "llama.cpp",
+  "defaultModel": "qwen4-35b-a3b",
+  "packages": [],
+  "defaultThinkingLevel": "medium",
+  "httpIdleTimeoutMs": 0,
+  "minRequestIntervalMs": 5000,
+  "modelRequestIntervals": {},
+  "theme": "dark",
+  "hideThinkingBlock": true
+}
