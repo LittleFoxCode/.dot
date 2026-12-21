@@ -7,6 +7,6 @@
   "httpIdleTimeoutMs": 0,
   "minRequestIntervalMs": 5000,
   "modelRequestIntervals": {},
-  "theme": "dark",
+  "theme": "lfx",
   "hideThinkingBlock": true
 }
