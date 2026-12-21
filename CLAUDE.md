@@ -63,4 +63,6 @@ When adding wallpaper entries, all three monitor names must be covered: `eDP-1`,
 
 ## Style conventions
 
-Wofi and waybar share a consistent dark theme: background `#111117`, cyan accent `#33ccff`, green accent `#00ff99` (matching the Hyprland active border gradient). New UI configs should follow this palette.
+Wofi and waybar share a consistent dark theme: background `#111117`, cyan accent `#33ccff`, green accent `#00ff99` (matching the Hyprland active border gradient). New UI configs should follow this palette. The `kitty` package carries the same palette as a 16-color terminal scheme (accents in the bright slots); `tmux/.tmux.conf` styles itself with it too.
+
+The `alacritty` package is intentionally kept even though ceres/sonder use kitty — alacritty is used on Lysator machines and at work.
