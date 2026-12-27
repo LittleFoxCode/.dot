@@ -28,6 +28,7 @@ hl.on("hyprland.start", function ()
   hl.exec_cmd("hyprpaper")
   hl.exec_cmd("waybar")
   hl.exec_cmd("nm-applet")
+  hl.exec_cmd("sleep 2 && tailscale systray") -- wait for waybar's tray
   hl.exec_cmd("swayosd-server")
   hl.exec_cmd("hyprctl setcursor Bibata-Modern-Ice 24")
   hl.exec_cmd("discord --start-minimized")
