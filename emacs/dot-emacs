@@ -103,6 +103,24 @@
   (pdf-tools-install)
   :hook (pdf-view-mode . (lambda () (display-line-numbers-mode -1))))
 
+;; ============================================================
+;; emacs-harness — Claude AI integration
+;; ============================================================
+
+(use-package emacs-harness
+  :ensure nil                          ; local package, not on MELPA
+  :load-path "~/dev/emacs-harness"
+  :demand t
+  ;; API key is read from ANTHROPIC_API_KEY at request time (not load time).
+  ;; Set it via M-x emacs-harness-set-api-key for a session override.
+  :bind (("C-c h c" . emacs-harness-chat)
+         ("C-c h a" . emacs-harness-ask)
+         ("C-c h g" . emacs-harness-agent)
+         ("C-c h r" . emacs-harness-ask-region)
+         ("C-c h e" . emacs-harness-explain-region)
+         ("C-c h s" . emacs-harness-summarize-buffer)
+         ("C-c h t" . emacs-harness-transient)))
+
 ;;; That's all folks
 (custom-set-variables
  ;; custom-set-variables was added by Custom.
