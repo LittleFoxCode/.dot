@@ -1,0 +1,77 @@
+#!/bin/bash
+# float - show tmux windows in a corner of the current window, and hide them again.
+# The program in the window keeps running; it is swapped with a placeholder.
+# tmux >= 3.8: real floating panes. Older tmux: docked in a column on the right.
+usage() { cat <<'U'
+float show NAME [CORNER] [WxH]   show window NAME (name or index) in a corner
+float hide NAME                  put it back in its own window
+float toggle NAME [CORNER] [WxH]
+float run NAME COMMAND...        start COMMAND in a new window NAME and show it
+float hide-all                   put everything back
+float list                       windows, and which are shown
+float menu                       pick from a menu (for key bindings)
+CORNER: top-right (default) top-left bottom-right bottom-left    WxH: percent, default 40x40
+(corner and height only apply to real floating panes; docked panes use the width)
+U
+}
+read -ra T <<<"${FLOAT_TMUX:-tmux}"; t() { "${T[@]}" "$@"; }
+die() { echo "float: $*" >&2; exit 1; }
+v=$(t display-message -p '#{version}' 2>/dev/null) || die "no tmux server"
+IFS=. read -r maj min <<<"${v//[!0-9.]/}"; real=0; (( maj > 3 || (maj == 3 && ${min:-0} >= 8) )) && real=1
+# the window the user is looking at (most recently active client), else the caller's
+viewed() { local w; w=$(t list-clients -F '#{client_activity} #{window_id}' | sort -rn | head -1 | cut -d' ' -f2); echo "${w:-$(t display-message -p '#{window_id}')}"; }
+sess() { t display-message -p -t "$(viewed)" '#{session_id}'; }
+shown() { t list-panes -a -F '#{@float_name}|#{pane_id}|#{@float_home}|#{window_id}' | awk -F'|' -v n="$1" '$1!="" && (n=="" || $1==n)'; }
+sweep() { # drop placeholders whose program has exited
+  local p f all; all=$(t list-panes -a -F '#{pane_id}')
+  t list-panes -a -F '#{pane_id} #{@float_for}' | while read -r p f; do
+    [ -n "$f" ] && ! grep -qx -- "$f" <<<"$all" && t kill-pane -t "$p"; done; return 0; }
+hide() {
+  local n p home w; IFS='|' read -r n p home w < <(shown "$1"); [ -n "$p" ] || die "'$1' is not shown"
+  if t list-panes -a -F '#{pane_id}' | grep -qx -- "$home"; then
+    t swap-pane -d -s "$p" -t "$home" || die "could not hide $n"
+    [ "$(t show -pqv -t "$p" @float_auto)" = 1 ] && t set -w -t "$p" automatic-rename on
+    t kill-pane -t "$home"
+  else t break-pane -d -s "$p" -n "$n" || die "could not hide $n"; fi
+  local o; for o in name home auto; do t set -pu -t "$p" @float_$o; done; }
+show() {
+  local name=$1 corner=${2:-top-right} size=${3:-40x40} w h view src n auto idx ph x=0 y=0 last
+  case $corner in top-right|top-left|bottom-right|bottom-left) ;; *) die "unknown corner '$corner'";; esac
+  [[ $size =~ ^([1-9][0-9]?)x([1-9][0-9]?)$ ]] || die "size must look like 40x40"; w=${BASH_REMATCH[1]} h=${BASH_REMATCH[2]}
+  [ -n "$(shown "$name")" ] && hide "$name"
+  view=$(viewed)
+  IFS='|' read -r src idx n auto < <(t list-windows -t "$(sess)" -F '#{window_id}|#{window_index}|#{window_name}|#{automatic-rename}' | awk -F'|' -v n="$name" '$2==n||$3==n' | head -1)
+  [ -n "$src" ] || die "no window '$name' (see: float list)"
+  [ "$src" != "$view" ] || die "'$n' is the window being viewed"
+  src=$(t display-message -p -t "$src" '#{pane_id}')
+  local cmd="echo 'Shown elsewhere. Bring it back with: float hide'; exec tail -f /dev/null"
+  if [ $real = 1 ]; then
+    [[ $corner == *right ]] && x=$((100-w)); [[ $corner == bottom* ]] && y=$((100-h))
+    ph=$(t new-pane -d -P -F '#{pane_id}' -t "$view" -x $w% -y $h% -X $x% -Y $y% "$cmd")
+  else
+    last=$(t list-panes -t "$view" -F '#{pane_id} #{@float_name}' | awk 'NF>1{p=$1} END{print p}')
+    if [ -n "$last" ]; then ph=$(t split-window -d -v -P -F '#{pane_id}' -t "$last" "$cmd")
+    else ph=$(t split-window -d -f -h -l $w% -P -F '#{pane_id}' -t "$view" "$cmd"); fi
+  fi
+  [ -n "$ph" ] || die "no room to show '$n'"
+  t rename-window -t "$src" "$n"   # keep the parked window's name
+  t set -p -t "$ph" @float_for "$src"; t set -p -t "$src" @float_name "$n"
+  t set -p -t "$src" @float_home "$ph"; t set -p -t "$src" @float_auto "$auto"
+  t swap-pane -d -s "$src" -t "$ph" || { t kill-pane -t "$ph"; die "could not show '$n'"; }; }
+list() { t list-windows -t "$(sess)" -F '#{window_index}|#{window_name}|#{window_id}' | while IFS='|' read -r i n id; do
+  s=; [ -n "$(shown "$n")" ] && s='  [shown]'; [ "$id" = "$(viewed)" ] && s="$s  (viewing)"; echo "$i: $n$s"; done; }
+menu() { local a=() k=1 i n id; while IFS='|' read -r i n id; do
+    [ "$id" = "$(viewed)" ] && continue; m=' '; [ -n "$(shown "$n")" ] && m='*'
+    a+=("$m $n" "$k" "run-shell \"$(realpath "$0") toggle $i\""); k=$((k+1))
+  done < <(t list-windows -t "$(sess)" -F '#{window_index}|#{window_name}|#{window_id}')
+  t display-menu -T ' show / hide ' -x R -y 0 "${a[@]}" '' 'hide all' h "run-shell \"$(realpath "$0") hide-all\""; }
+toggle() { local n=$1; [[ $n =~ ^[0-9]+$ ]] && n=$(t list-windows -t "$(sess)" -F '#{window_index}|#{window_name}' | awk -F'|' -v i="$n" '$1==i{print $2}')
+  if [ -n "$(shown "$n")" ]; then hide "$n"; else shift; show "$n" "$@"; fi; }
+c=$1; shift; sweep
+case $c in
+  show|hide|toggle) [ -n "$1" ] || die "which window?"; $c "$@";;
+  run) [ $# -ge 2 ] || die "usage: float run NAME COMMAND..."; n=$1; shift; t new-window -d -t "$(sess):" -n "$n" "$*" && show "$n";;
+  hide-all) shown '' | cut -d'|' -f1 | while read -r n; do hide "$n"; done;;
+  list|menu) $c;;
+  *) usage; [ -z "$c" ] || [ "$c" = help ];;
+esac
