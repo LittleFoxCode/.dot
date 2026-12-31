@@ -1,6 +1,8 @@
 #!/bin/bash
 # float - show tmux windows in a corner of the current window, and hide them again.
 # The program in the window keeps running; it is swapped with a placeholder.
+# Killing the float window dissolves the float: its shown pane is reaped by the
+# next float run (use `float hide` to park it without ending the program).
 # tmux >= 3.8: real floating panes. Older tmux: docked in a column on the right.
 usage() { cat <<'U'
 float show NAME [CORNER] [WxH]   show window NAME (name or index) in a corner
@@ -22,18 +24,26 @@ IFS=. read -r maj min <<<"${v//[!0-9.]/}"; real=0; (( maj > 3 || (maj == 3 && ${
 viewed() { local w; w=$(t list-clients -F '#{client_activity} #{window_id}' | sort -rn | head -1 | cut -d' ' -f2); echo "${w:-$(t display-message -p '#{window_id}')}"; }
 sess() { t display-message -p -t "$(viewed)" '#{session_id}'; }
 shown() { t list-panes -a -F '#{@float_name}|#{pane_id}|#{@float_home}|#{window_id}' | awk -F'|' -v n="$1" '$1!="" && (n=="" || $1==n)'; }
-sweep() { # drop placeholders whose program has exited
+sweep() { # drop placeholders whose program has exited, and shown panes
+          # orphaned by a killed float window (its placeholder/@float_home is gone)
   local p f all; all=$(t list-panes -a -F '#{pane_id}')
   t list-panes -a -F '#{pane_id} #{@float_for}' | while read -r p f; do
-    [ -n "$f" ] && ! grep -qx -- "$f" <<<"$all" && t kill-pane -t "$p"; done; return 0; }
+    [ -n "$f" ] && ! grep -qx -- "$f" <<<"$all" && t kill-pane -t "$p"; done
+  t list-panes -a -F '#{pane_id} #{@float_name} #{@float_home}' | while read -r p n h; do
+    [ -n "$n" ] && [ -n "$h" ] && ! grep -qx -- "$h" <<<"$all" && t kill-pane -t "$p"; done
+  return 0; }
 hide() {
   local n p home w; IFS='|' read -r n p home w < <(shown "$1"); [ -n "$p" ] || die "'$1' is not shown"
+  local o
   if t list-panes -a -F '#{pane_id}' | grep -qx -- "$home"; then
     t swap-pane -d -s "$p" -t "$home" || die "could not hide $n"
     [ "$(t show -pqv -t "$p" @float_auto)" = 1 ] && t set -w -t "$p" automatic-rename on
+    # clear the float markers BEFORE killing the placeholder, so a concurrent
+    # sweep never mistakes the hidden pane for an orphan (dead @float_home)
+    for o in name home auto; do t set -pu -t "$p" @float_$o; done
     t kill-pane -t "$home"
-  else t break-pane -d -s "$p" -n "$n" || die "could not hide $n"; fi
-  local o; for o in name home auto; do t set -pu -t "$p" @float_$o; done; }
+  else t break-pane -d -s "$p" -n "$n" || die "could not hide $n"
+    for o in name home auto; do t set -pu -t "$p" @float_$o; done; fi; }
 show() {
   local name=$1 corner=${2:-top-right} size=${3:-40x40} w h view src n auto idx ph x=0 y=0 last
   case $corner in top-right|top-left|bottom-right|bottom-left) ;; *) die "unknown corner '$corner'";; esac
@@ -69,6 +79,8 @@ toggle() { local n=$1; [[ $n =~ ^[0-9]+$ ]] && n=$(t list-windows -t "$(sess)" -
   if [ -n "$(shown "$n")" ]; then hide "$n"; else shift; show "$n" "$@"; fi; }
 c=$1; shift; sweep
 case $c in
+  sweep) :;;   # the startup sweep above already ran; this exists for the
+               # tmux pane-died hook (set-hook -g pane-died '... float sweep')
   show|hide|toggle) [ -n "$1" ] || die "which window?"; $c "$@";;
   run) [ $# -ge 2 ] || die "usage: float run NAME COMMAND..."; n=$1; shift; t new-window -d -t "$(sess):" -n "$n" "$*" && show "$n";;
   hide-all) shown '' | cut -d'|' -f1 | while read -r n; do hide "$n"; done;;
